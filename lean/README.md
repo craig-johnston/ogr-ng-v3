@@ -10,6 +10,8 @@ What it proves, and what it does not, in one list:
   cuts, including the integer arithmetic of the implementation; G1 never rejects a state that leads to a ruler.
 - **Symmetry** (`Reflection.lean`): exactly one of a ruler and its mirror image satisfies the canonical condition, so only one of each pair is searched.
 - **Bitmap width** (`Collision.lean`): truncating the forward-exclusion bitmap to half the ceiling does not change any collision test.
+- **Window-energy bound** (`Sharpness.lean`, `Energy.lean`, `Attain.lean`, `Wt.lean`): the exact minimum span for a given energy budget and the window-energy identity. These are
+  the mathematics of an alternative lower bound that the final search does not use.
 
 Not proved: the tables themselves (`H_minlen` below is a named hypothesis, checked by independent programs, see `tools/ogr_verify`); the bank text parsing; the 64-bit implementation of G1
 and every engine (CPU, GPU, assembly), leaf batching, the stop policy, node counting and the distributed protocol. [../docs/PROOFS.md](../docs/PROOFS.md) gives every claim with its status.
