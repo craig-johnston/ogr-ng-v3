@@ -37,7 +37,7 @@ import closure of the theorem (the generated modules, the support module `Signed
     node check.js <path to lean/ of this repository> --workers 8     # needs `lake exe cache get` there first
 
 `check.js` compiles every module in dependency order in parallel, runs `FinalCheck.lean` and prints the axioms of the theorem. A large closure needs about 1.5 GB of memory per worker; the 30-mark bound
-takes a few CPU-hours. Bundles re-checked with `check.js` on a clean Mathlib project: 11 marks (length 69), 18, 19, 23, 25, 26 and 27 marks. When the modules were first built, the bounds for 11 to 19, 23, 25 to 27 and 30 marks were also rebuilt in a clean directory and every module was replayed with `leanchecker`.
+takes a few CPU-hours. Bundles re-checked with `check.js` on a clean Mathlib project: 11 marks (length 69), 15, 18, 19, 23, 25, 26 and 27 marks. When the modules were first built, the bounds for 11 to 19, 23, 25 to 27 and 30 marks were also rebuilt in a clean directory and every module was replayed with `leanchecker`.
 
 ## Where the modules come from
 
