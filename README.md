@@ -78,7 +78,7 @@ The rules are specified in [docs/SPEC.md](docs/SPEC.md); every idea that was tri
   [docs/PROOFS.md](docs/PROOFS.md) lists every claim with its status and the known weak points.
 - **The seed table.** The 2 MiB table everything is derived from has a checksum. Its entries for up to 14 marks were regenerated here; the 15- and 16-mark entries are being rechecked
   ([data/tables/VERIFICATION.md](data/tables/VERIFICATION.md)).
-- **Lower bounds.** [lean/bounds/](lean/bounds/) proves lower bounds on the length of Golomb rulers (for example, 30 marks need length at least 631) by a different method, independent of the search.
+- **Lower bounds.** [lean/bounds/](lean/bounds/) proves lower bounds on the length of Golomb rulers (for example, 30 marks need length at least 631) by a different method, independent of the search. Each proof can be re-checked from an archive of its Lean modules attached to the release `bounds-v1`.
 
 ## Repository layout
 

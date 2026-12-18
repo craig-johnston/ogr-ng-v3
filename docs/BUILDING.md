@@ -56,4 +56,4 @@ See [../tools/ogr_bench/README.md](../tools/ogr_bench/README.md). The default pr
     data/       tables/choose16.bin  profile/ (late bank and certificates)  bench/ (fixtures)  golden/
     docs/       SPEC  OPTIMISATIONS  PROOFS  ASSUMPTIONS  RESULTS  BUILDING
     experiments ideas that were tried and not adopted (EXPERIMENTS.md, and the code behind them)
-    lean/       machine-checked proofs (the rules, the late rule, G1 and the completeness of the search; bounds/ lower-bound certificates)
+    lean/       machine-checked proofs (the rules, the late rule, G1 and the completeness of the search; bounds/ lower-bound proofs, with the generator and the checker; the modules are release assets)
