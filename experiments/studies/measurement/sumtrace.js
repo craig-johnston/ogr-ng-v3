@@ -1,0 +1,3 @@
+const fs=require("fs");const R={};
+for(const l of fs.readFileSync(process.argv[2],"utf8").trim().split("\n")){const m=/manifest=\S*_(\w+)\.txt quota=(\d+) pool=(\d+).*stubs_done=(\d+)\/(\d+) nodes=(\d+).*search_sec=([\d.]+).*TRACE slices=(\d+) batches=(\d+) wall_ms=([\d.]+) gpu_kernel_ms=([\d.]+) host_split_nodes=(\d+) gpu_nodes=(\d+).*ht=(\d*)/.exec(l);if(!m)continue;const k=m[1]+" ht"+(m[14]||1)+" pool"+m[3];(R[k]??=[]).push({t:+m[7],kern:+m[11],n:+m[6],done:m[4]===m[5]});}
+for(const k of Object.keys(R)){const v=R[k].reduce((a,b)=>a.t<b.t?a:b);console.log(k.padEnd(20),"wall",v.t.toFixed(2),"s",(v.n/v.t/1e6).toFixed(0).padStart(4),"Mn/s  kernel busy",(100*v.kern/1000/v.t).toFixed(0)+"%",v.done?"":"INCOMPLETE");}

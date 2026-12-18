@@ -1,0 +1,10 @@
+const fs=require('fs');
+let s=fs.readFileSync('cpu_manifest32.cpp','utf8');
+const rep=(a,b)=>{ if(!s.includes(a)) throw new Error('missing '+a.slice(0,50)); s=s.replace(a,()=>b); };
+rep('    std::atomic<size_t> next{0};','    for (auto& it : items) if (it.n < 20) { static bool done[32] = {}; if (!done[it.n]) { done[it.n] = true; if (v31) e31.build_custom_order(it.n, ogr29_spec::PROVEN_OGR_LB[it.n - 1], &err); else e32.build_custom_order(it.n, ogr29_spec::PROVEN_OGR_LB[it.n - 1], &err); } }\n    std::atomic<size_t> next{0};');
+rep('w.nMarks = it.n; w.diffs = it.d; auto r = e31.run_stub(w);','w.nMarks = it.n; w.diffs = it.d; w.allow_custom_order = it.n < 20; auto r = e31.run_stub(w);');
+rep('w.nMarks = it.n; w.diffs = it.d; auto r = e32.run_stub(w);','w.nMarks = it.n; w.diffs = it.d; w.allow_custom_order = it.n < 20; auto r = e32.run_stub(w);');
+fs.writeFileSync('cpu_manifest32.cpp',s);
+let g=fs.readFileSync('mk_gpu_cases.js','utf8');
+g=g.replace("if (n >= 21) add(n, gaps.slice(0, n === 30 ? 18 : n - 11));","if (n >= 21) { add(n, gaps.slice(0, n === 30 ? 18 : n - 11)); if (n < 29) add(n, gaps.slice(0, n - 14)); }");
+fs.writeFileSync('mk_gpu_cases.js',g);

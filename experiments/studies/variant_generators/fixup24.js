@@ -1,0 +1,13 @@
+const fs = require('fs');
+const f = '<repo>/_internal/work/v32r3/studies/xtests_part.inc';
+const crlf = String.fromCharCode(13, 10), lf = String.fromCharCode(10);
+let d = fs.readFileSync(f, 'utf8').split(crlf).join(lf);
+const bad = ' witness inside", g_x3.hb[0]';
+const i = d.indexOf('char b2[200]; snprintf(b2');
+if (i < 0) throw new Error('b2');
+const j = d.indexOf('    }' + lf + '    g_x3.cap = x3_caps.data();', i);
+if (j < 0) throw new Error('end');
+const fixed = 'char b2[200]; snprintf(b2, sizeof(b2), " C4 budgets (16,27,32,37,64,96,128,160,192): %d %d %d %d %d %d %d %d %d, witness inside", g_x3.hb[0], g_x3.hb[1], g_x3.hb[2], g_x3.hb[3], g_x3.hb[4], g_x3.hb[5], g_x3.hb[6], g_x3.hb[7], g_x3.hb[8]); printf("%s\\n", b2);' + lf;
+d = d.slice(0, i) + fixed + d.slice(j);
+fs.writeFileSync(f, d);
+console.log('ok');

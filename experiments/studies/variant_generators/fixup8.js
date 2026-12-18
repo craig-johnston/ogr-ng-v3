@@ -1,0 +1,12 @@
+const fs = require('fs');
+const crlf = String.fromCharCode(13, 10), lf = String.fromCharCode(10);
+const f = __dirname + '/derive_spec_x.js';
+let d = fs.readFileSync(f, 'utf8').split(crlf).join(lf);
+const a = '#include "ogr32x_caps.h"\\n// C1 caps';
+if (!d.includes(a)) throw new Error('a');
+d = d.replace(a, '// C1 caps');
+const b = '#include "ogr32_spec.h"\n\nnamespace ogr32x {';
+if (!d.includes(b)) throw new Error('b');
+d = d.replace(b, '#include "ogr32_spec.h"\n#include "ogr32x_caps.h"\n\nnamespace ogr32x {');
+fs.writeFileSync(f, d);
+console.log('ok');
