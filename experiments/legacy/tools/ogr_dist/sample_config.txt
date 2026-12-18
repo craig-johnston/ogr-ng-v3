@@ -1,0 +1,27 @@
+# ogr_dist config (plain text, human editable). One config.txt per work folder; copy the whole folder to every machine.
+order 21
+space_depth 3                # K: the stub space = all legal canonical depth-K prefixes
+weight_gamma 0.12            # proxy decay, fitted per order (ogr_ranges fit)
+chunk_target_sec 1500        # a chunk is the unit of progress (~25 min of work at the stated rate)
+nodes_per_weight 37.8        # optional; otherwise plan/refine calibrate from finished per-stub results
+default_rate_mnps 1000
+plan_manifest space_o21_d3.txt                 # stub list `plan` cuts into chunks (written by `space`, or `refine`); omitted: generated
+# ranges_file ranges.txt                       # optional: ranges written by ogr_ranges (or `gaps`); same as plan --ranges
+
+# --- engine command templates ---------------------------------------------------------------------------------------------------
+# `template NAME <argv>`: placeholders {name} are replaced from the machine line, plus {manifest} {ckpt} (= {state}) {bin} {threads}
+# (default 4) {ckpt_sec} (default 20) and {normal} (the machine's normal_arg when `run --normal` is given, else empty; empty args are dropped).
+# machine key env.NAME=value sets an environment variable for the engine (placeholders allowed).
+# The engine must leave a file ogr_dist can read when it finishes: for the exact canonical node total the `--out` file of ogr_search (see README).
+# ogr_search (tools/ogr_search): {ckpt}.work is its own resumable state (a restarted worker continues the chunk), {ckpt} the finished --out file.
+template search  {bin} --manifest {manifest} --checkpoint {ckpt}.work --out {ckpt} --cleanup --threads {threads} --checkpoint-sec {ckpt_sec} --cache-dir {cache} {normal}
+# GPU variant (UNTESTED on a GPU): add --engine gpu --gpu {gpu} --quota {quota} --pool {pool}
+template searchgpu  {bin} --manifest {manifest} --checkpoint {ckpt}.work --out {ckpt} --cleanup --engine gpu --gpu {gpu} --quota {quota} --pool {pool} --checkpoint-sec {ckpt_sec} --cache-dir {cache} {normal}
+
+# machine NAME template=T engine=LABEL rate_mnps=<Mnodes/s, for time estimates> bin=<engine exe> cache=<table cache DIR> key=value ...   (relative bin/cache paths are relative to this folder)
+machine box1 template=search engine=newcpu threads=8 rate_mnps=400 bin=engines/ogr_search cache=engines/cache normal_arg=--normal
+machine gpu0 template=searchgpu engine=newgpu gpu=0 pool=32 quota=262144 rate_mnps=1000 bin=engines/ogr_search cache=engines/cache env.CUDA_VISIBLE_DEVICES=0
+
+# ranges are [start, end) in DFS order; bounds: prefix "21/9-11-22", "-" (open), or "idx:40000@<manifest-sha>". A range without machine= is assigned by plan.
+range A start=21/1-4-68 end=21/9-11-22 machine=box1
+range B start=21/9-11-22 end=- machine=gpu0
