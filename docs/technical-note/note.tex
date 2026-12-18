@@ -1,0 +1,166 @@
+\documentclass[11pt]{amsart}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage[margin=1.0in]{geometry}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\OGR}{\mathrm{OGR}}
+\newcommand{\COMP}{\mathrm{COMP}}
+\newcommand{\DIST}{\mathrm{DIST}}
+
+\title{OGR-NG v3: Pruning and Engines for Exhaustive Golomb Ruler Search}
+\author{Craig Johnston}
+\date{\today}
+
+\begin{document}
+
+\begin{abstract}
+Optimal Golomb rulers are found, and proved optimal, by exhaustive search. We describe OGR-NG~v3, an exhaustive search for $\OGR(29)$ and $\OGR(30)$ that visits about 90\% to 95\% fewer nodes than the FLEGE~2.0 core of the distributed.net client at orders 28 to 30, and that has a CPU core and a CUDA core. The pruning consists of limits that use the forward-exclusion bitmap, a late price rule that bounds the remaining gaps together, and a central pair test at one fixed depth. We state each rule, prove that it never discards a ruler within the ceiling, and say which parts are machine-checked in Lean~4 and which are only tested. We define the node count so that it does not depend on how the search is cut into work units. On an i5-13500 with an RTX~4070 the estimated time for one complete pass is 260 years on the GPU at $\OGR(29)$ and 4{,}770 years at $\OGR(30)$, against 5{,}170 and 139{,}800 years for FLEGE on the same CPU. These figures are estimates from a statistical survey of the search tree and measured node rates, not complete runs.
+\end{abstract}
+
+\maketitle
+
+\section{Scope}
+
+An $n$-mark \emph{Golomb ruler} is a set of integers $0=m_0<m_1<\dots<m_M$, $M=n-1$, whose pairwise differences are all distinct. $\OGR(n)$ is the least length $m_M$. The only known way to prove a ruler optimal is to search every candidate. Distributed.net completed $\OGR(27)=553$ and $\OGR(28)=585$~\cite{dnet27,dnet28}; $\OGR(29)$ and $\OGR(30)$ have not been searched. The best known rulers have lengths 623 and 680; we call these the \emph{ceilings} $T$ and let the search find rulers of length at most $T$.
+
+The search places marks from left to right. A \emph{node} is one trial placement of a mark. FLEGE~2.0, the reference here, keeps three bitmaps (marks seen from the last mark, used distances $\DIST$, and a forward-exclusion map $\COMP$ of offsets that would repeat a used distance) and limits the next mark by a table value computed from the 16 smallest used distances and a rule for the middle of the ruler~\cite{dollas1998}. This note describes what OGR-NG~v3 adds and what is and is not proved. The code, the tests and all measurements are in the accompanying repository; the exact rules are in \texttt{docs/SPEC.md}.
+
+\section{Notation and the canonical form}
+
+Fix $n$, $M=n-1$ and $T$. Put $\mathrm{midseg}=2-(M \bmod 2)$, $p=(M-\mathrm{midseg})/2$, $q=p+\mathrm{midseg}$. Reflection maps a ruler $(m_i)$ to $(m_M-m_{M-i})$.
+
+\begin{lemma}\label{lem:canon}
+For a Golomb ruler with $M\ge 3$ exactly one of the ruler and its mirror image satisfies $m_p+m_q\le m_M-1$.
+\end{lemma}
+\begin{proof}
+The reflected values are $m'_p=m_M-m_q$ and $m'_q=m_M-m_p$, so $m'_p+m'_q=2m_M-(m_p+m_q)$. Equality $m_p+m_q=m_M$ would say $m_p-m_0=m_M-m_q$, two equal differences; for $p<q=M-p$ these are differences of distinct pairs, which a Golomb ruler forbids. Hence exactly one of $m_p+m_q$ and its reflection is below $m_M$.
+\end{proof}
+
+The search visits only rulers with $m_p+m_q\le T-1$. For a ruler of length $m_M\le T$ the orientation with $m_p+m_q\le m_M-1$ of Lemma~\ref{lem:canon} satisfies this, so at least one orientation of every ruler of length at most $T$ is visited. After a mark $P=m_{d-1}$ is placed, $k=M-d+1$ marks remain. Offsets are measured from $P$. $\DIST$ is the set of differences among the placed marks and $\COMP$ the set of offsets $r$ such that a mark at $P+r$ would repeat one of them. A \emph{free} offset is one not in $\COMP$.
+
+\begin{lemma}[Completions occupy free offsets]\label{lem:free}
+Let $y_1<\dots<y_k$ be the remaining marks of a Golomb ruler of length $\le T$ that extends the placed marks, and $o_j=y_j-P$. Then every $o_j$ is a free offset, $o_j\le T-P$, and for $i<j$ the difference $o_j-o_i$ is not in $\DIST$.
+\end{lemma}
+\begin{proof}
+All differences of a Golomb ruler are distinct. The difference $y_j-a$ for a placed mark $a$ is therefore not a difference among placed marks, which is exactly the statement $o_j\notin\COMP$; and $y_j-y_i$ is a difference not among those of the placed marks. The bound is $y_j\le T$.
+\end{proof}
+
+\section{Pruning rules from the bitmaps}
+
+Each rule gives an upper bound for the next mark or rejects a node; Lemma~\ref{lem:free} and the following arguments show that no ruler within the ceiling is lost.
+
+\emph{Active span and $k$-th free slot.} Let $h$ be the largest free offset not exceeding $T-P$. By Lemma~\ref{lem:free} $o_k\le h$, i.e.\ $m_M\le P+h$. The offsets $o_1<\dots<o_k$ are $k$ distinct free offsets, so $o_1$ is at most the $k$-th largest free offset in $[1,h]$. \emph{Lookahead:} $o_1$ is at least the first free offset, so a node whose first free offset already exceeds its limit has no child. \emph{Last two marks:} if $k=2$ the last gap $m_M-m_{M-1}$ is a new distance, hence not in $\DIST$ and at least the smallest unused distance $f$ of $\DIST$, so $m_{M-1}\le T-f$.
+
+\emph{Table limits.} Let $\mathrm{ml}(s,D)$ be a lower bound for the length of an $s$-segment Golomb ruler whose differences avoid the set $D$. Tables of such bounds are derived from the exact value for 16-bit masks and $s\le 15$ (\texttt{choose16}) and from the published optimal lengths. Before the middle ($d\le p$) the sub-rulers from $m_d$ to $m_p$ and to $m_q$ avoid the used differences, so $m_p\ge m_d+\mathrm{ml}(p-d,D)$ and $m_q\ge m_d+\mathrm{ml}(q-d,D)$; with $m_p+m_q\le T-1$,
+\[
+ m_d\le \Big\lfloor \frac{T-1-\mathrm{ml}(p-d,D)-\mathrm{ml}(q-d,D)}{2}\Big\rfloor .
+\]
+After the middle only the suffix bound $T-\mathrm{ml}(M-d+1,D)$ is available. The tables are a premise: the statements in Lean take $\mathrm{ml}$ as a hypothesis (\texttt{H\_minlen}), and the code checks the tables by regeneration and by checksums, which is not a proof.
+
+\section{The late price rule}\label{sec:late}
+
+After the middle, with $7\le k\le 14$ marks left, the remaining gaps $z_1,\dots,z_k\ge 1$ (with $\sum z_j\le H:=T-P$) are bounded together. Let $g_1$ be the last placed gap. For a width $W$ let $C(W)=\sum_{t\in[1,W-1]\setminus\DIST}(W-t)$.
+
+\begin{lemma}[Hinge capacity]\label{lem:hinge}
+Let $A$ be a set of distinct pairs of the new marks (or of one new mark and the last placed mark), with distances $\delta$. Then $\sum_{A}\delta\ge W|A|-C(W)$.
+\end{lemma}
+\begin{proof}
+$\sum_A(W-\delta)\le\sum_{A:\,\delta<W}(W-\delta)$, since terms with $\delta\ge W$ are not positive. The distances $\delta<W$ are distinct elements of $[1,W-1]$ and none is in $\DIST$ (all differences of a Golomb ruler are distinct), so the right side is at most $C(W)$. A distance involving the last placed gap is capped at 129; for $W\le 129$ that only lowers the left side.
+\end{proof}
+
+\begin{lemma}[Combination]\label{lem:comb}
+Take a nonnegative integer combination of instances of Lemma~\ref{lem:hinge}. Write its left side as $\sum_{j=1}^k l_jz_j+a\,g_1$ with integer loads $l_j\ge0$ and its right side as $R-\sum_jc_jC(W_j)$, where $R=\sum \mathrm{mult}\cdot W\cdot|A|$ and $c_j$ is the multiplier mass at width $W_j$. Put $v=\max_jl_j$, $b=v-l_1$ and $R^{*}=R+\sum_{j\ge2}(v-l_j)$. Then
+\[ b\,z_1\le vH+a\,g_1+\sum_jc_jC(W_j)-R^{*} . \]
+If the right side is negative the node has no completion; if $b>0$ then $z_1\le\lfloor\mathrm{right}/b\rfloor$; if $b=0$ only the sign test applies.
+\end{lemma}
+\begin{proof}
+$\sum_jl_jz_j=v\sum_jz_j-\sum_j(v-l_j)z_j\le vH-b\,z_1-\sum_{j\ge2}(v-l_j)$, using $\sum z_j\le H$, $v-l_j\ge0$ and $z_j\ge1$. Insert this in the combined inequality $\sum_jl_jz_j+a\,g_1\ge R-\sum_jc_jC(W_j)$ and rearrange. Rounding $1/b$ up and clamping the right side to $[0,769b]$ (no legal gap exceeds 768) can only loosen the limit.
+\end{proof}
+
+The implementation evaluates eight such combinations per node, one per lane of an AVX2 register, in 32-bit integer arithmetic; the combinations are data (64 rows) that the loader recomputes from subset lists and range-checks. Each row is valid for every Golomb ruler, so the minimum of the eight limits never excludes the true next mark. Lemmas~\ref{lem:hinge} and~\ref{lem:comb}, the integer arithmetic and the admissibility of the resulting limit for any valid family of rows are machine-checked (\texttt{lean/OgrLean/Late.lean}); that the embedded text parses into valid rows is checked at load time, not in Lean. The rule replaces a window-energy table lookup used earlier in development and removes 20\% (OGR-29) to 30\% (OGR-30) of the nodes that remain after the bitmap rules.
+
+\section{The central pair test}
+
+At the node of depth $d^*=q-2$ ($=13$ at both orders) let $P=m_{d^*}$ and $B=T-2P-1$. The next two marks lie at offsets $u<v$ from $P$.
+
+\begin{proposition}[Central pair]\label{prop:g1}
+Let $m_0<\dots<m_M$ be a canonical Golomb ruler of length at most $T$ with $m_p+m_q\le T-1$. With $P=m_{d^*}$ and the two marks after $m_{d^*}$ at offsets $u<v$: $u$ and $v$ are free offsets; $w=v-u\notin\DIST$ and $w\notin\{u\}\cup\{u+a: a\in\mathrm{LIST}\}$; and $v\le B$ if $M$ is even, $u+v\le B$ if $M$ is odd.
+\end{proposition}
+\begin{proof}
+Freeness and the new distance are Lemma~\ref{lem:free}, the distances $u$ and $u+a$ being the differences created by the first of the two marks. If $M$ is even then $q=p+2$, $d^*=p$, the two marks are $m_{p+1}$ and $m_q$, and $m_p+m_q=2P+v\le T-1$. If $M$ is odd then $q=p+1$, $d^*=p-1$, the marks are $m_p,m_q$ and $m_p+m_q=2P+u+v\le T-1$.
+\end{proof}
+
+The test examines the lowest two free first positions $u$ against all partners $v$ and rejects the node only if it saw a complete window of offsets and found no pair; otherwise it keeps the node. By Proposition~\ref{prop:g1} it never rejects a node on the way to a canonical ruler within the ceiling. The statement is proved in Lean without table premises (\texttt{G1.lean}); the 64-bit implementation (\texttt{g1\_partners}, \texttt{g1\_pair\_reject}) is tested against an independent integer oracle (all rulers of 9 to 11 marks, both orientations, three ceilings, no false rejection in 730{,}291 rejections) and against the reference engines, but its equivalence to the Lean predicate is not proved. A node rejected by the test is not counted.
+
+\section{Completeness}
+
+\begin{theorem}\label{thm:complete}
+Suppose every per-node limit (the minimum of the table limits, the bitmap limits, the late limit and the central pair predicate) is admissible, i.e.\ never excludes the next mark of a canonical Golomb ruler of length at most $T$. Then the depth-first search visits every such ruler.
+\end{theorem}
+
+This is \texttt{search\_complete\_profile} in \texttt{lean/OgrLean/Profile.lean}, relative to three premises: the table bound \texttt{H\_minlen}, validity of the rows of the late bank, and the predicate of the 64-bit central pair test. The statement concerns the model in Lean, not the C++ or CUDA code. All headline theorems depend only on the axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. \texttt{docs/PROOFS.md} lists every claim with its status.
+
+\section{Node counts that do not depend on the cut}
+
+Large searches are cut into \emph{stubs}: prefixes of marks from which a worker starts. A stub does not search the placements that built its prefix. Let the \emph{lowest free child} of a prefix be the mark with the smallest gap that repeats no distance. We define the nodes of a stub as the placements below its root, plus its own root if the search of its parent counts it, plus each ancestor placement $A$ at levels $2,\dots,k-1$ that its own parent counts and for which the stub lies on the chain of lowest free children below $A$; depth-1 placements are not counted. In a complete cut every ancestor has exactly one such stub, so the node counts of any set of stubs can be added: the sum is the count of one uninterrupted search, for every cut, restart or mix of depths. The only exception is a cut containing a prefix with no legal extension. This is checked against an independent brute-force walk: the totals for $\OGR(12)$, $\OGR(13)$ and $\OGR(14)$ are $486{,}714$, $9{,}891{,}862$ and $90{,}777{,}621$ for every uniform cut of depth 1 to 4, mixed cuts and re-cut partial sets, on CPU and GPU. This is tested, not proved.
+
+\section{Engines}
+
+The CPU engine is C++ with AVX2 and BMI2. It keeps the bitmaps in registers and narrows their width ($384/320\to192\to128$ bits) as the room before the ceiling shrinks, counts the last level with a population count, selects the $k$-th free offset with a bit-deposit instruction and evaluates the eight late inequalities in one AVX2 operation. Searches can be stopped and resumed at any node with exact counts. The CUDA engine runs each search on a group of 16 (or 8) threads that hold the bitmaps in 32-bit lanes, keeps the search stack in shared memory, uses a persistent kernel that works in slices of about 25~ms, and expands every stub into tasks on the device. The device expansion made the whole tree 2.2 times faster than an earlier design in which the host enumerated the first levels. CPU and GPU return identical node counts, solutions and checksums on every test case, including 85 fixed cases of orders 16 to 30 and samples of 384 ($\OGR(29)$) and 622 ($\OGR(30)$) stubs; the GPU engine was also run under the NVIDIA compute sanitizer.
+
+\section{Results}
+
+Table~\ref{tab:nodes} gives the estimated size of one complete pass, from a stratified random survey of the search tree (design intervals about $\pm10\%$ at $\OGR(29)$ and $\pm15\%$ at $\OGR(30)$). Table~\ref{tab:years} gives the time for one pass on an Intel i5-13500 (18 threads for ``CPU''; one RTX~4070 for ``GPU''), computed as nodes divided by the node rate that was measured by running FLEGE and the OGR-NG~v3 cores to completion on the same stubs. FLEGE's assembly core stops at order 29, so its $\OGR(29)$ rate is used for $\OGR(30)$. The figures are planning estimates; they do not include a second pass.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+ & FLEGE & OGR-NG v3 & fewer nodes \\
+\midrule
+$\OGR(28)$ & 58.8 Exa & 4.8 Exa & 91.8\% \\
+$\OGR(29)$ & 84.2 Exa & 8.2 Exa & 90.3\% \\
+$\OGR(30)$ & 2{,}276 Exa & 125.4 Exa & 94.5\% \\
+\bottomrule
+\end{tabular}
+\caption{Nodes in one complete pass (1 Exa $=10^{18}$).}\label{tab:nodes}
+\end{table}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+ & FLEGE (CPU) & OGR-NG v3 (CPU) & OGR-NG v3 (GPU) \\
+\midrule
+$\OGR(28)$ & 3{,}610 years & 890 years & 155 years \\
+$\OGR(29)$ & 5{,}170 years & 1{,}510 years & 260 years \\
+$\OGR(30)$ & 139{,}800 years & 26{,}900 years & 4{,}770 years \\
+\bottomrule
+\end{tabular}
+\caption{Time for one complete pass on one machine (i5-13500 with RTX 4070).}\label{tab:years}
+\end{table}
+
+A CPU node of OGR-NG~v3 costs more than a FLEGE node (171 against 516~Mnodes/s on this CPU), so on CPUs the time shrinks by 71\% to 81\% although the nodes shrink by 90\% to 95\%; one RTX~4070 visits about $10^9$ nodes per second. Complete searches of small orders agree with FLEGE: $\OGR(17)$, $\OGR(18)$ and $\OGR(19)$ each give exactly one ruler of the published length (199, 216, 246) with the same solution checksum, using 43.3, 42.3 and 399.7 billion nodes against FLEGE's 69.3, 95.0 and 907.2 billion.
+
+\section{Assumptions and limits}
+
+The pruning tables use the published optimal lengths up to 28 marks (distributed.net's searches, not repeated here except for $\OGR(17)$--$\OGR(21)$ and the stub containing each known ruler for 20 to 28 marks). The \texttt{choose16} seed table is mathematics; its columns for up to 14 marks were regenerated independently and match, the 15- and 16-mark columns are being rechecked. Nothing here says that the C++ or CUDA code is verified: the evidence is differential testing against references. No new ruler and no new lower bound is claimed, and the survey estimates of the full trees are not counts.
+
+\begin{thebibliography}{9}
+\bibitem{dollas1998} A.~Dollas, W.~T.~Rankin, and D.~McCracken, \emph{A new algorithm for Golomb ruler derivation and proof of the 19 mark ruler}, IEEE Trans.\ Inform.\ Theory \textbf{44} (1998), no.~1, 379--382.
+\bibitem{dnet27} Distributed.net Project, \emph{Completion of OGR-27 ($\OGR(27)=553$)}, \url{https://blogs.distributed.net/2014/02/25/16/09/mikereed/}, 2014.
+\bibitem{dnet28} Distributed.net Project, \emph{Completion of OGR-28 ($\OGR(28)=585$)}, \url{https://blogs.distributed.net/2022/11/23/03/28/bovine/}, 2022.
+\end{thebibliography}
+
+\end{document}

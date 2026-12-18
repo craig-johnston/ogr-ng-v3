@@ -1,0 +1,8 @@
+{
+  "order": 29, "stubs": 384, "passes": 12, "threads": 18, "agree": true,
+  "engines": [
+    {"engine": "flege", "ran": true, "ok": true, "nodes": 9541576956, "wall_sec": 18.495, "nodes_per_sec": 5.159e+08, "found": 0, "first_len": 0, "digest": "0x0000000000000000"},
+    {"engine": "cpu", "ran": true, "ok": true, "nodes": 1530116328, "wall_sec": 8.932, "nodes_per_sec": 1.71307e+08, "found": 0, "first_len": 0, "digest": "0x0000000000000000"},
+    {"engine": "gpu", "ran": true, "ok": true, "nodes": 1530116328, "wall_sec": 1.551, "nodes_per_sec": 9.86535e+08, "found": 0, "first_len": 0, "digest": "0x0000000000000000"}
+  ]
+}

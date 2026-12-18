@@ -1,0 +1,76 @@
+# Pinned values. ogr_verify checks the specification header and the computed
+# results against this file. Changing any value here means changing the protocol.
+# Format: key = value, '#' starts a comment, numbers may use ',' or '_' separators.
+
+# --- table fingerprints ---
+fletcher16_choose_dat        = 0x4328E149
+
+crc_superseded_wt_minlen            = 0x7F56390A   # superseded table layout (kept for reference)
+crc_superseded_b16_minlen           = 0x825C81F6
+crc_superseded_b18_minlen           = 0x6E33EC75
+crc_raw_overlay_wt_2_28  = 0xCF3DE1E8
+
+crc_wt_minlen_2_27       = 0x1AC43875
+crc_wt_minlen_2_28       = 0x6D7F8764
+
+crc_b16_minlen           = 0xE70CEC54
+crc_b16_pchoose_28       = 0x40C1C1A0
+crc_b16_pchoose_29       = 0x470D8BC1
+crc_b16_u8_29            = 0xE12CC338
+crc_b16_pchoose_30       = 0xEFCA3A85
+crc_b16_u8_30            = 0xFB2BB282
+
+crc_b18_minlen           = 0xEF97BFB0
+crc_b18_pchoose_28       = 0xE8DC1F0E
+crc_b18_pchoose_29       = 0x507C9DBD
+crc_b18_u8_29            = 0xEC2A4F70
+crc_b18_pchoose_30       = 0xAB7B3002
+crc_b18_u8_30            = 0x275BD4C2
+
+# --- protocol fingerprints ---
+protocol_crc_b16             = 0x5700AEB3
+protocol_crc_b18             = 0x5981FC5F
+
+# --- golden node counts (exact; independent of how a range is split into stubs) ---
+selftests_32_nodes_b16       = 36,693,580
+selftests_32_nodes_b18       = 35,650,587
+golden20_nodes_flege         = 498,936,607   # FLEGE 320-bit reference count
+golden20_nodes_superseded_b16       = 43,581,478
+golden20_nodes_b16       = 43,038,540
+golden20_nodes_b18       = 42,948,571
+ogr30_fixtures_nodes_flege   = 90,884,399
+ogr30_fixtures_nodes_b16 = 3,527,551
+ogr30_fixtures_nodes_b18 = 3,527,355
+
+# --- three-solution fixture: n=8, target length T=46, stub gaps 1,2,4,5,8,10 ---
+multisol_found               = 3
+multisol_first_len           = 44
+multisol_xor_digest          = 0xD6E2C65E78A8CD01
+
+# --- known optimal rulers (order: length), search results used by the order 17..20 end-to-end tests ---
+ogr17_length                 = 199
+ogr18_length                 = 216
+ogr19_length                 = 246
+ogr20_length                 = 283
+ogr17_xor_digest             = 0xB3BC73A6F04D4567
+ogr18_xor_digest             = 0xBE612A9498090DCF
+ogr19_xor_digest             = 0x0C3862782C8EA23D
+ogr20_xor_digest             = 0x8B0B26D8BD192B8F
+ogr20_depth3_stubs           = 68,218
+
+
+# --- smaller orders used by the regression tests (found = 1 each) ---
+ogr14_length                 = 127
+ogr15_length                 = 151
+ogr16_length                 = 177
+ogr14_xor_digest             = 0x26351547372F4DEB
+ogr15_xor_digest             = 0x2CD45235C618FF9D
+ogr16_xor_digest             = 0xC8E4794B2D2FB47D
+
+# --- node totals of complete searches: the same for every cut of the space (docs/SPEC.md, section 9); equal to the uninterrupted search without the depth-1 placements ---
+ogr12_nodes                  = 486,714
+ogr13_nodes                  = 9,891,862
+ogr14_nodes                  = 90,777,621
+ogr17_nodes                  = 43,341,871,592
+ogr18_nodes                  = 42,296,306,463
+ogr19_nodes                  = 399,708,061,333

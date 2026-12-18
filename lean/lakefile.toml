@@ -1,0 +1,24 @@
+name = "ogr_lean"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["OgrLean"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+linter.style.header = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "903b0b6f8adcb9254cd914395f1e1c7902548c2b"
+
+[[lean_lib]]
+name = "OgrLean"
+
+[[require]]
+name = "AddCombi"
+git = "https://github.com/leanprover-community/add-combi.git"
+rev = "d66459ce4e109313a49af3d99ae77405467e84a6"

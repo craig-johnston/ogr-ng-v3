@@ -1,0 +1,15 @@
+_internal/
+bin/
+obj/
+build/
+.lake/
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.log
+*.out
+*.aux
+*.toc

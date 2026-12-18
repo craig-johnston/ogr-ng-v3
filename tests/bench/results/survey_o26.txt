@@ -1,0 +1,23 @@
+[tables] B16 loaded from the verified cache in 0.09 s
+--------------------------------------------------------------------------------------------------------------
+OGR-26 (L_max = 492, split s = 8, seed 0x0000202612060026, fixed N = 6000 walks, alive = 5998, 135.2 s on 6 threads)
+  Upper-tree terms (depths 1..8): FLEGE = 9.3534e+12 | OGR-NG v3 = 8.3790e+12 | difference = 9.7435e+11 nodes
+  Post-strata cutoffs: P tertiles <= 166 / 167..210 / > 210 | D32 median = 9
+  Stratum           | Alive | RootKill | Sum FLEGE    | Sum OGR-NG v3     | Unw Ratio | HT FLEGE nodes | HT Ratio | Share of Top-1%
+  ------------------+-------+----------+--------------+--------------+-----------+----------------+----------+----------------
+  Compact+LowD32   |    72 |    0.0%  |     13282192 |      3044539 |     4.36x |   2.1023e+16   |    5.28x |       5.3%
+  Compact+HighD32  |  1943 |    0.3%  |  10931715611 |    565585668 |    19.33x |   4.7319e+17   |    9.18x |      92.6%
+  Moderate+LowD32  |   909 |    0.0%  |      7753358 |      2055912 |     3.77x |   3.1282e+16   |    4.28x |       1.2%
+  Moderate+HighD32 |  1113 |    2.4%  |     18631467 |      4759582 |     3.91x |   4.0160e+16   |    4.38x |       0.9%
+  Stretched+LowD32 |  1603 |   33.8%  |       129303 |        38461 |     3.36x |   4.3384e+14   |    3.38x |       0.0%
+  Stretched+HighD32 |   358 |   41.1%  |        15682 |         4700 |     3.34x |   7.1303e+13   |    3.56x |       0.0%
+  ------------------+-------+----------+--------------+--------------+-----------+----------------+----------+----------------
+  FLEGE-limit total nodes, one pass : 5.6617e+17 nodes (566.170 Peta-nodes)
+      design bootstrap [2.5%, 97.5%] : [5.0002e+17, 6.3274e+17] nodes
+  OGR-NG v3 total nodes, one pass        : 7.2192e+16 nodes (72.192 Peta-nodes)
+      design bootstrap [2.5%, 97.5%] : [6.4636e+16, 7.9799e+16] nodes
+  Full-tree ratio FLEGE / OGR-NG v3      : 7.84x  (design bootstrap [2.5%, 97.5%]: [7.45x, 8.30x])
+  Tail & influence diagnostics      : ESS_fl = 246.1, ESS_v3 = 285.4 | max1 = 1.74%, top-1% = 38.4%, top-10% = 88.5%
+                                      Top-1% FLEGE mass outside Compact+HighD32 = 7.4% | leave-top-1-out: FLEGE = 5.5630e+17, OGR-NG v3 = 7.1404e+16, ratio = 7.79x
+RESULT order=26 split=8 walks=6000 seed=0x0000202612060026 flege_nodes=5.661704e+17 v3_nodes=7.219204e+16 ratio=7.8426 flege_lo=5.000154e+17 flege_hi=6.327399e+17 v3_lo=6.463587e+16 v3_hi=7.979939e+16
+
