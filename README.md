@@ -76,7 +76,7 @@ The rules are specified in [docs/SPEC.md](docs/SPEC.md); every idea that was tri
 - **Correctness of the pruning.** The pruning rules (table-based limits, late price rule, central pair test), the reflection symmetry, and the completeness of the search that uses them together are machine-checked in
   Lean 4 ([lean/](lean/)), assuming the lookup tables and the rule data are correct. The 64-bit implementation of the pair test and all the engines are tested against references, not proved.
   [docs/PROOFS.md](docs/PROOFS.md) lists every claim with its status and the known weak points.
-- **The seed table.** The 2 MiB table everything is derived from has a checksum. Its entries for up to 14 marks were regenerated here; the 15- and 16-mark entries are being rechecked
+- **The seed table.** The 2 MiB table everything is derived from has a checksum. Its entries for up to 15 marks were regenerated here and match; the 16-mark entries are being rechecked
   ([data/tables/VERIFICATION.md](data/tables/VERIFICATION.md)).
 - **Lower bounds.** [lean/bounds/](lean/bounds/) proves lower bounds on the length of Golomb rulers (for example, 30 marks need length at least 631) by a different method, independent of the search. Each proof can be re-checked from an archive of its Lean modules attached to the release `bounds-v1`.
 

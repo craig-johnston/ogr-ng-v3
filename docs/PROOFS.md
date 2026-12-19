@@ -20,7 +20,7 @@ Nothing below says the C++ or CUDA code is verified: no code was formally verifi
 ## What no proof here covers
 
 - **The tables.** `H_minlen` is a hypothesis. The tables are derived from `choose16` by code; `ogr_tables verify` rebuilds every per-order table independently and compares it bit for bit, and
-  fixed checksums pin them. That is checking, not proof. The seed itself: A3 (columns for up to 14 marks regenerated; the 15- and 16-mark columns: see `data/tables/VERIFICATION.md`).
+  fixed checksums pin them. That is checking, not proof. The seed itself: A3 (columns for up to 15 marks regenerated and matching; the 16-mark column: see `data/tables/VERIFICATION.md`).
 - **Published optima** up to 28 marks (A1).
 - **The implementation**: bitmap and shift-register code, lanes, leaf batching, node counting, the CPU, CUDA and assembly engines, the stop policy, the distributed protocol. Evidence is
   differential: the CPU engine equals the scalar reference node for node (golden vectors, 85 fixed cases, panels of 384 and 622 stubs, whole trees at orders 12 to 14), the GPU equals the CPU,
@@ -37,6 +37,6 @@ Nothing below says the C++ or CUDA code is verified: no code was formally verifi
 ## Known weak points, in order of concern
 
 1. The bit-parallel G1 (and every other piece of C++ and CUDA) is tested against references, not proved. The Lean model proves what the code is meant to compute.
-2. `choose16`: the 15- and 16-mark columns are verified by recomputation only as far as `data/tables/VERIFICATION.md` says (A3).
+2. `choose16`: the 16-mark column is verified by recomputation only as far as `data/tables/VERIFICATION.md` says (A3).
 3. A1 (published optima) is an assumption inherited from distributed.net's searches.
 4. The Lean statement about the late rule is for any valid family of cuts; whether the embedded bank text parses into valid cuts is checked by the loader (and its range checks) at run time, not by Lean.
